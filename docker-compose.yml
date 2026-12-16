@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: chamados-db
+    environment:
+      POSTGRES_DB: chamados
+      POSTGRES_USER: chamados
+      POSTGRES_PASSWORD: chamados
+    ports:
+      # porta 5433 no host para não conflitar com um PostgreSQL local (dentro da rede do compose continua 5432)
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chamados -d chamados"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: chamados-api
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/chamados
+      DB_USERNAME: chamados
+      DB_PASSWORD: chamados
+      # Chave HMAC-SHA256 (mínimo 32 caracteres) e expiração do token em milissegundos (2 horas)
+      JWT_SECRET: troque-esta-chave-em-producao-ifrn-dsc-2026-chamados-v2-jwt
+      JWT_EXPIRATION: 7200000
+      # Credenciais do ADMIN criado pelo seed (documentadas no README)
+      ADMIN_EMAIL: admin@ifrn.edu.br
+      ADMIN_SENHA: admin123
+
+volumes:
+  pgdata:
